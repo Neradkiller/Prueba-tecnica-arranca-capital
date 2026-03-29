@@ -1,0 +1,13 @@
+# Ignorar las carpetas de los repositorios clonados
+notas-arranca-capital-back/
+notas-arranca-capital-back/
+notas-arranca-capital-front/
+stitch_pantalla_de_registro/
+
+# Variables de Entorno y secretos
+.env
+.env*.local
+
+# Archivos de SO
+.DS_Store
+Thumbs.db

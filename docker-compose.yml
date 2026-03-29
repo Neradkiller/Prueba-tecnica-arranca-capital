@@ -1,0 +1,74 @@
+services:
+  db:
+    image: postgres:15-alpine
+    container_name: notas-db
+    restart: always
+    environment:
+      POSTGRES_USER: ${DB_USER:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-postgres}
+      POSTGRES_DB: ${DB_NAME:-notas_arranca}
+    ports:
+      - "${DB_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    networks:
+      - notas-network
+
+  redis:
+    image: redis:7-alpine
+    container_name: notas-redis
+    restart: always
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    command: redis-server --save 60 1 --loglevel warning
+    networks:
+      - notas-network
+
+  backend:
+    build:
+      context: ./notas-arranca-capital-back
+      dockerfile: Dockerfile
+    container_name: notas-backend
+    restart: always
+    ports:
+      - "3000:3000"
+    environment:
+      - NODE_ENV=production
+      - DB_HOST=db
+      - DB_PORT=5432
+      - DB_USER=${DB_USER:-postgres}
+      - DB_PASSWORD=${DB_PASSWORD:-postgres}
+      - DB_NAME=${DB_NAME:-notas_arranca}
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - JWT_SECRET=${JWT_SECRET:-super-secret-default-key}
+      - FRONTEND_URL=${FRONTEND_URL:-http://localhost:8080}
+    depends_on:
+      - db
+      - redis
+    networks:
+      - notas-network
+
+  frontend:
+    build:
+      context: ./notas-arranca-capital-front
+      dockerfile: Dockerfile
+      args:
+        # Por defecto asume que el backend está corriendo en la misma máquina hospedera
+        # y mapeado al puerto 3000 (accesible desde el navegador del usuario).
+        - VITE_API_URL=http://localhost:3000/api/v1
+    container_name: notas-frontend
+    restart: always
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
+    networks:
+      - notas-network
+
+volumes:
+  postgres_data:
+
+networks:
+  notas-network:
+    driver: bridge
